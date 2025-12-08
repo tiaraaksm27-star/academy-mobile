@@ -6,7 +6,7 @@ import 'package:cloud_firestore/cloud_firestore.dart'; // Tambahkan import ini
 import '../../providers/theme_provider.dart';
 import '../../services/auth_service.dart';
 import '../auth/login_screen.dart';
-import '../teacher/announcement_screen.dart';
+import '../student/announcement_screen.dart';
 import 'student_schedule.dart';
 import 'nilai/student_nilai_screen.dart';
 

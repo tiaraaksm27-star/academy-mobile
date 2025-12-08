@@ -28,6 +28,7 @@ class AdminDashboard extends StatelessWidget {
           child: Text(
             "Dashboard Admin",
             style: TextStyle(
+              color: Colors.white,
               fontWeight: FontWeight.w600,
               letterSpacing: 1,
               fontSize: 20,
@@ -235,7 +236,7 @@ class AdminDashboard extends StatelessWidget {
                             context,
                             MaterialPageRoute(
                                 builder: (_) =>
-                                    const ManageAnnouncementsScreen()),
+                                    ManageAnnouncementsScreen()),
                           ),
                         ),
                       ],
