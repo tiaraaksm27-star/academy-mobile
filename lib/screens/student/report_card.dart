@@ -56,7 +56,6 @@ class ReportCardScreen extends StatelessWidget {
             ),
           ),
 
-          // MAIN CONTENT
           SafeArea(
             child: StreamBuilder<List<Grade>>(
               stream: provider.getNilaiByStudent(studentId),
@@ -81,11 +80,11 @@ class ReportCardScreen extends StatelessWidget {
                   children: [
                     const SizedBox(height: 20),
 
-                    // HEADER CARD
                     _glassHeader(studentName),
 
                     const SizedBox(height: 20),
 
+                    // ========== SCROLL VERTIKAL ==========
                     Expanded(
                       child: Container(
                         padding: const EdgeInsets.all(12),
@@ -94,13 +93,15 @@ class ReportCardScreen extends StatelessWidget {
                           borderRadius: const BorderRadius.vertical(
                               top: Radius.circular(26)),
                         ),
-                        child: Column(
-                          children: [
-                            // ===========================
-                            // TABLE NILAI
-                            // ===========================
-                            Expanded(
-                              child: SingleChildScrollView(
+
+                        child: SingleChildScrollView(
+                          child: Column(
+                            children: [
+
+                              // ===========================
+                              // TABLE NILAI (SCROLL HORIZONTAL)
+                              // ===========================
+                              SingleChildScrollView(
                                 scrollDirection: Axis.horizontal,
                                 child: DataTable(
                                   headingRowColor:
@@ -122,7 +123,8 @@ class ReportCardScreen extends StatelessWidget {
                                         DataCell(Text("${g.tugas}", style: _row)),
                                         DataCell(Text("${g.uts}", style: _row)),
                                         DataCell(Text("${g.uas}", style: _row)),
-                                        DataCell(Text(g.finalScore.toStringAsFixed(2),
+                                        DataCell(Text(
+                                            g.finalScore.toStringAsFixed(2),
                                             style: _row)),
                                         DataCell(Text(g.predicate, style: _row)),
                                       ],
@@ -130,21 +132,20 @@ class ReportCardScreen extends StatelessWidget {
                                   }).toList(),
                                 ),
                               ),
-                            ),
 
-                            const SizedBox(height: 20),
+                              const SizedBox(height: 30),
 
-                            // ===========================
-                            // BAR CHART WARNA-WARNI
-                            // ===========================
-                            SizedBox(height: 260, child: _colorfulBarChart(list)),
+                              // ===========================
+                              // BAR CHART
+                              // ===========================
+                              SizedBox(
+                                height: 260,
+                                child: _colorfulBarChart(list),
+                              ),
 
-                            // ===========================
-                            // BUTTON EXPORT PDF
-                            // ===========================
-                            Padding(
-                              padding: const EdgeInsets.all(12),
-                              child: ElevatedButton.icon(
+                              const SizedBox(height: 20),
+
+                              ElevatedButton.icon(
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: Colors.white,
                                   foregroundColor: Colors.teal.shade800,
@@ -165,8 +166,10 @@ class ReportCardScreen extends StatelessWidget {
                                   );
                                 },
                               ),
-                            )
-                          ],
+
+                              const SizedBox(height: 20),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -221,7 +224,7 @@ class ReportCardScreen extends StatelessWidget {
   }
 
   // =====================================================================================
-  // BAR CHART WARNA-WARNI
+  // BAR CHART
   // =====================================================================================
   Widget _colorfulBarChart(List<Grade> list) {
     final List<Color> chartColors = [
@@ -240,8 +243,11 @@ class ReportCardScreen extends StatelessWidget {
         borderData: FlBorderData(show: false),
         backgroundColor: Colors.white.withOpacity(0.15),
         gridData: const FlGridData(show: false),
+
         titlesData: FlTitlesData(
           topTitles: const AxisTitles(),
+
+          // LEFT TITLES
           leftTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
@@ -252,17 +258,25 @@ class ReportCardScreen extends StatelessWidget {
               ),
             ),
           ),
+
+          rightTitles: AxisTitles(
+            sideTitles: SideTitles(showTitles: false),
+          ),
+
           bottomTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
               getTitlesWidget: (value, _) {
                 if (value < 0 || value >= list.length) return const Text("");
-                return Text(list[value.toInt()].mapel,
-                    style: const TextStyle(color: Colors.white, fontSize: 10));
+                return Text(
+                  list[value.toInt()].mapel,
+                  style: const TextStyle(color: Colors.white, fontSize: 10),
+                );
               },
             ),
           ),
         ),
+
         barGroups: List.generate(list.length, (i) {
           final g = list[i];
           return BarChartGroupData(
@@ -282,7 +296,7 @@ class ReportCardScreen extends StatelessWidget {
   }
 }
 
-// Text style tabel
 const _col = TextStyle(
     color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13);
+
 const _row = TextStyle(color: Colors.white);
