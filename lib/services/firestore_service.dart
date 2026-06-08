@@ -1,4 +1,3 @@
-// lib/services/firestore_service.dart
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/student.dart';
 import '../models/teacher.dart';
@@ -13,7 +12,6 @@ class FirestoreService {
   // 👥 USERS (SISWA & GURU)
   // ============================================================
 
-  // Stream Siswa
   Stream<List<Student>> getStudentsStream() {
     return _db
         .collection('users')
@@ -23,7 +21,6 @@ class FirestoreService {
             snap.docs.map((d) => Student.fromMap(d.id, d.data())).toList());
   }
 
-  // Stream Guru
   Stream<List<Teacher>> getTeachersStream() {
     return _db
         .collection('users')
@@ -33,7 +30,6 @@ class FirestoreService {
             snap.docs.map((d) => Teacher.fromMap(d.id, d.data())).toList());
   }
 
-  // Helper: Get User by Email (untuk Login manual jika perlu)
   Future<Map<String, dynamic>?> getUserByEmail(String email) async {
     final q = await _db
         .collection("users")
@@ -44,7 +40,6 @@ class FirestoreService {
     return q.docs.first.data();
   }
 
-  // Helper: Get Role
   Future<String?> getUserRole(String uid) async {
     final doc = await _db.collection("users").doc(uid).get();
     if (!doc.exists) return null;
@@ -77,7 +72,7 @@ class FirestoreService {
   }
 
   // ============================================================
-  // 📅 JADWAL (Mendukung Filter Guru & Siswa)
+  // 📅 JADWAL (SOLUSI FINAL: NO SORTING IN QUERY)
   // ============================================================
   
   Stream<List<Schedule>> getScheduleByRole({
@@ -85,34 +80,63 @@ class FirestoreService {
     String? idGuru,
     String? idKelas,
   }) {
+    // 1. Query POLOS - Tanpa 'where' dan TANPA 'orderBy' di Firestore.
+    // Ini adalah cara paling aman agar data PASTI terdownload.
+    // Sorting kita lakukan manual di memory (List) nanti.
     Query<Map<String, dynamic>> query = _db.collection('jadwal');
 
-    // Filter berdasarkan Role
-    if (role == 'guru' && idGuru != null) {
-      query = query.where('idguru', isEqualTo: idGuru);
-    } else if (role == 'siswa' && idKelas != null) {
-      // NOTE: Pastikan di database fieldnya 'idkelas' (lowercase) atau sesuaikan
-      query = query.where('idkelas', isEqualTo: idKelas);
-    }
-    // Jika role 'admin' atau 'all', tidak ada filter (ambil semua)
+    // SAYA HAPUS orderBy('createdAt') KARENA INI SERING BIKIN DATA HILANG
+    // JIKA FIELDNYA TIDAK ADA DI DATA LAMA.
 
-    // Sorting (Opsional)
-    // NOTE: Query dengan 'where' dan 'orderBy' mungkin butuh Index di Firestore Console
-    // Jika error "The query requires an index", buat index di link yang muncul di debug console.
-    try {
-      query = query.orderBy('createdAt', descending: true);
-    } catch (e) {
-      // Fallback jika field createdAt belum ada di dokumen lama
-      print("Info: Sorting jadwal dilewati karena field createdAt kosong/error index");
-    }
+    return query.snapshots().map((snap) {
+      // 2. Lakukan FILTER DI DALAM APLIKASI (Client-Side)
+      
+      var filteredDocs = snap.docs.where((doc) {
+        final data = doc.data();
 
-    return query.snapshots().map((snap) =>
-        snap.docs.map((d) => Schedule.fromMap(d.id, d.data())).toList());
+        if (role == 'guru' && idGuru != null) {
+          // Cek berbagai variasi penulisan ID Guru
+          final val1 = data['guruId'];
+          final val2 = data['idguru'];
+          final val3 = data['id_guru']; // Jaga-jaga variasi lain
+          
+          return val1.toString() == idGuru || 
+                 val2.toString() == idGuru ||
+                 val3.toString() == idGuru;
+        } 
+        
+        else if (role == 'siswa' && idKelas != null) {
+          // Cek berbagai variasi penulisan Kelas
+          final val1 = data['kelasId'];
+          final val2 = data['idkelas'];
+          final val3 = data['kelas'];
+          final val4 = data['id_kelas'];
+          
+          return val1.toString() == idKelas || 
+                 val2.toString() == idKelas || 
+                 val3.toString() == idKelas ||
+                 val4.toString() == idKelas;
+        }
+        
+        // Admin atau All: Ambil semua
+        return true;
+      });
+
+      // 3. Mapping ke Model
+      List<Schedule> results = filteredDocs
+          .map((d) => Schedule.fromMap(d.id, d.data()))
+          .toList();
+
+      // (Opsional) Jika mau sorting, lakukan disini secara manual (Dart Sort)
+      // results.sort((a, b) => ...); 
+
+      return results;
+    });
   }
 
   Future<void> addJadwal(Schedule s) async {
-    // Gunakan .doc() kosong agar ID digenerate otomatis oleh Firestore
     final docRef = _db.collection('jadwal').doc(); 
+    // Saat save, pastikan key mapnya konsisten.
     await docRef.set(s.toMap());
   }
 
